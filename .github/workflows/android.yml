@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -50,13 +50,11 @@ jobs:
 
   # The main flow on a real Android emulator, with the local Firebase emulator instead of the cloud.
   ui-test:
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -95,10 +93,3 @@ jobs:
           path: |
             build/ui-test
             firebase.log
-      - name: Publish results to a separate branch
-        if: always()
-        run: |
-          mkdir -p build/ui-test && cp firebase.log build/ui-test/ || true
-          cd build/ui-test && git init -q -b ui-test-results && git add -A
-          git -c user.name=github-actions -c user.email=github-actions@github.com commit -q -m "UI test results"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ui-test-results
