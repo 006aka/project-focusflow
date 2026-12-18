@@ -16,11 +16,17 @@ Final project for Android Development, Fall 2026 (KBTU, SITE).
 
 ## Screenshots
 
-TODO: put 4–6 screenshots into `docs/screenshots/` and show them here. At least one must be in dark mode.
+| Tasks | Task details | Focus session |
+|---|---|---|
+| ![Task list](docs/screenshots/1-tasks.png) | ![Task details](docs/screenshots/2-details.png) | ![Timer](docs/screenshots/4-timer.png) |
+
+| Motivation | Dark theme | Landscape |
+|---|---|---|
+| ![Quotes](docs/screenshots/5-quotes.png) | ![Task list in the dark theme](docs/screenshots/7-tasks-dark.png) | ![Timer in landscape](docs/screenshots/3-timer-landscape.png) |
 
 ## Demo video
 
-TODO: add a link to a 2-minute video of the main flow.
+[Two-minute video of the main flow](docs/demo.mp4). The UI test `MainFlowTest` drives the app in this recording.
 
 ## Setup
 
@@ -37,6 +43,17 @@ You need Android Studio with Android SDK 35 and JDK 17. Use an emulator or phone
 ./gradlew testDebugUnitTest    # unit tests of the domain layer
 ./gradlew lint
 ```
+
+### UI test
+
+`MainFlowTest` walks through the main flow on an Android emulator. It uses the local Firebase emulator, so no test data gets into the real project. GitHub Actions runs it after every push, together with the unit tests and lint. To run it locally, start an Android emulator and use:
+
+```
+npx firebase-tools emulators:start --only auth,firestore --project demo-focusflow
+./gradlew assembleDebug assembleDebugAndroidTest && ./scripts/ui-test.sh
+```
+
+For this local run the `project_id` in `google-services.json` must be `demo-focusflow`. The workflow file shows a placeholder config.
 
 The quotes API ([dummyjson.com](https://dummyjson.com/docs/quotes)) needs no key.
 
@@ -115,7 +132,7 @@ Only the owner can read or write `users/{uid}` and everything below it (see `fir
 
 ## Libraries
 
-Jetpack Compose and Material 3, Navigation Compose, Koin, Coroutines and Flow, Room, DataStore, Retrofit with Gson and OkHttp, Firebase (Auth, Firestore, Messaging, Analytics), JUnit. Icons: Google Material Icons (Apache 2.0).
+Jetpack Compose and Material 3, Navigation Compose, Koin, Coroutines and Flow, Room, DataStore, Retrofit with Gson and OkHttp, Firebase (Auth, Firestore, Messaging, Analytics), JUnit, UI Automator. Icons: Google Material Icons (Apache 2.0).
 
 ## Requirements and code
 
@@ -133,7 +150,7 @@ Paths are relative to `app/src/main/java/com/example/myapplication/`.
 | AR-8 | `data/repository/Mappers.kt` |
 | AR-9 | `presentation/MainActivity.kt` |
 | AR-10 | `data/push/FocusMessagingService.kt` |
-| FN-1 | main flow: `presentation/navigation/FocusFlowNavHost.kt` |
+| FN-1 | `presentation/navigation/FocusFlowNavHost.kt`, checked by `app/src/androidTest/.../MainFlowTest.kt` |
 | FN-2 | `data/repository/TaskRepositoryImpl.kt`, `data/local/TaskDao.kt`, `data/remote/TaskRemoteDataSource.kt` |
 | FN-3 | `presentation/navigation/FocusFlowNavHost.kt` (7 screens), argument `taskId` in `Routes.kt` |
 | FN-4 | `data/remote/QuotesApi.kt` |

@@ -7,6 +7,9 @@ out=build/ui-test
 app=com.example.myapplication
 mkdir -p "$out"
 
+# Keeps the summary next to the results.
+exec > >(tee "$out/summary.txt") 2>&1
+
 run_test() {
   adb shell am instrument -w -e class "$app.MainFlowTest#$1" \
     "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/$1.txt"
@@ -43,6 +46,15 @@ for header in "Authorization: Bearer $token" 'X-None: 1'; do
 done
 
 run_test reminderComesWhenTheAppIsInBackground || status=1
+
+# The process is killed: the session and the saved tasks must still be there.
+adb shell am force-stop "$app"
+adb shell am start -n "$app/.presentation.MainActivity"
+sleep 10
+adb shell uiautomator dump /sdcard/focusflow/restart.xml
+adb shell cat /sdcard/focusflow/restart.xml | grep -q 'One minute' \
+  && echo 'Session kept after a restart: OK' || { echo 'Session after a restart: FAILED'; status=1; }
+
 adb logcat -d -v time 'AndroidRuntime:E' '*:S' > "$out/crashes.txt"
 adb pull /sdcard/focusflow/. "$out/"
 exit "$status"
