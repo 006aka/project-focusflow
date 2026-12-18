@@ -51,7 +51,8 @@ class MainFlowTest {
         find(By.text("Enter a valid email address"))
         find(By.text("Enter your password"))
         signUp("student${System.currentTimeMillis()}@kbtu.kz")
-        find(By.text("No tasks yet"))
+        // The first connection to Firestore is slow on a cold emulator.
+        find(By.text("No tasks yet"), timeout = 60_000)
 
         // Create
         addTask("Read Lecture 13", "40", "Firebase Auth and security rules")
@@ -157,6 +158,7 @@ class MainFlowTest {
         field(0).text = email
         field(1).text = "demo-123456"
         tap("Create account")
+        find(By.text("Tasks"))
     }
 
     private fun addTask(title: String, minutes: String, note: String) {
@@ -193,10 +195,11 @@ class MainFlowTest {
         pause()
     }
 
-    private fun find(selector: BySelector): UiObject2 =
-        checkNotNull(device.wait(Until.findObject(selector), TIMEOUT)) {
+    private fun find(selector: BySelector, timeout: Long = TIMEOUT): UiObject2 =
+        checkNotNull(device.wait(Until.findObject(selector), timeout)) {
             screenshot("failure")
-            "Not found: $selector"
+            val visible = device.findObjects(By.text(Pattern.compile(".+"))).map { it.text }
+            "Not found: $selector. On the screen: $visible"
         }
 
     /** Makes the recording easy to follow. */
