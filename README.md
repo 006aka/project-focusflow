@@ -24,6 +24,10 @@ Final project for Android Development, Fall 2026 (KBTU, SITE).
 |---|---|---|
 | ![Quotes](docs/screenshots/5-quotes.png) | ![Task list in the dark theme](docs/screenshots/7-tasks-dark.png) | ![Timer in landscape](docs/screenshots/3-timer-landscape.png) |
 
+## Download
+
+[Debug APK](https://github.com/006aka/project-focusflow/releases/latest). It needs Android 8.0 (API 26) or newer.
+
 ## Demo video
 
 [Two-minute video of the main flow](docs/demo.mp4). The UI test `MainFlowTest` drives the app in this recording.
