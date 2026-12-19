@@ -8,12 +8,15 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
 /**
@@ -24,10 +27,12 @@ import java.util.regex.Pattern
 class MainFlowTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val arguments = InstrumentationRegistry.getArguments()
 
     @Before
     fun setUp() {
-        if (!isFirebaseConfigured) {
+        // Only the release workflow passes an account: it checks the APK with the real Firebase.
+        if (!isFirebaseConfigured && arguments.getString(ARG_EMAIL) == null) {
             FirebaseAuth.getInstance().useEmulator(HOST, 9099)
             FirebaseFirestore.getInstance().useEmulator(HOST, 8080)
             isFirebaseConfigured = true
@@ -154,9 +159,41 @@ class MainFlowTest {
         find(By.text("Completed"))
     }
 
-    private fun signUp(email: String) {
+    /** Release check, part 1: a new account saves a task in the real Firebase. */
+    @Test
+    fun cloudSave() {
+        assumeCloud()
+        tap("No account yet? Create one")
+        signUp(arguments.getString(ARG_EMAIL).orEmpty(), arguments.getString(ARG_PASSWORD).orEmpty())
+        find(By.text("No tasks yet"), timeout = 60_000)
+        addTask("Saved in the cloud", "25", "")
+        Thread.sleep(8_000)
+    }
+
+    /** Part 2 runs after the app data is cleared, so the task can come only from the server. */
+    @Test
+    fun cloudRestore() {
+        assumeCloud()
+        field(0).text = arguments.getString(ARG_EMAIL).orEmpty()
+        field(1).text = arguments.getString(ARG_PASSWORD).orEmpty()
+        tap("Sign in")
+        find(By.text("Saved in the cloud"), timeout = 60_000).click()
+        tapDescription("Delete")
+        tap("Delete")
+        find(By.text("No tasks yet"), timeout = 60_000)
+        Thread.sleep(5_000)
+        // The test account must not stay in the project.
+        val user = checkNotNull(FirebaseAuth.getInstance().currentUser)
+        val profile = FirebaseFirestore.getInstance().collection("users").document(user.uid)
+        Tasks.await(profile.delete(), 30, TimeUnit.SECONDS)
+        Tasks.await(user.delete(), 30, TimeUnit.SECONDS)
+    }
+
+    private fun assumeCloud() = assumeTrue(arguments.getString(ARG_EMAIL) != null)
+
+    private fun signUp(email: String, password: String = "demo-123456") {
         field(0).text = email
-        field(1).text = "demo-123456"
+        field(1).text = password
         tap("Create account")
         find(By.text("Tasks"))
     }
@@ -221,6 +258,8 @@ class MainFlowTest {
     private companion object {
         const val HOST = "10.0.2.2"
         const val TIMEOUT = 15_000L
+        const val ARG_EMAIL = "cloudEmail"
+        const val ARG_PASSWORD = "cloudPassword"
         var isFirebaseConfigured = false
     }
 }
